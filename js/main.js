@@ -188,6 +188,8 @@ function persistSave() {
 const state = {
   caseIdx: 0,
   step: 'investigate', // 'investigate' | 'confronto'
+  currentScreen: 'title', // 'title' | 'map' | 'investigate' | 'confronto'
+  history: [],
   collected: [false, false, false],
   selectedClue: null,
   credibility: 5,
@@ -286,7 +288,8 @@ function triggerSplash(text, cls, sfx) {
 /* ==========================================================================
    CARREGAMENTO E FLUXO DA FASE
    ========================================================================== */
-function startCase(index) {
+function startCase(index, saveHistory = true) {
+  navigateTo('investigate', saveHistory);
   state.caseIdx = index;
   state.step = 'investigate';
   state.collected = [false, false, false];
@@ -363,13 +366,14 @@ function collectClue(idx) {
   ];
   if (isNew && allFound) {
     lines.push({ speaker: 'Sistema', type: 'system', text: 'Todas as 3 pistas foram coletadas! Iniciando o Confronto!' });
-    say(lines, enterConfronto);
+    say(lines, () => enterConfronto(true));
   } else {
     say(lines);
   }
 }
 
-function enterConfronto() {
+function enterConfronto(saveHistory = true) {
+  navigateTo('confronto', saveHistory);
   state.step = 'confronto';
   state.selectedClue = null;
   const c = CASES[state.caseIdx];
@@ -417,7 +421,7 @@ function renderBottomPanel() {
     btnGo.className = 'btn-action btn-gold';
     btnGo.textContent = '⚖️ Ir para Confronto';
     btnGo.disabled = !anyFound;
-    btnGo.onclick = enterConfronto;
+    btnGo.onclick = () => enterConfronto(true);
     controls.appendChild(btnGo);
   } else {
     const btnHold = document.createElement('button');
@@ -497,7 +501,10 @@ function handleCaseSolved() {
 /* ==========================================================================
    MAPA DOS 20 CASOS
    ========================================================================== */
-function openMap() {
+function openMap(saveHistory = true) {
+  navigateTo('map', saveHistory);
+  closeAllOverlays();
+
   const container = document.getElementById('map-arcs-container');
   container.innerHTML = '';
   document.getElementById('map-progress-text').textContent = `${save.completed.length}/20 concluídos • ${save.score} pontos`;
@@ -539,6 +546,51 @@ function closeAllOverlays() {
 }
 
 /* ==========================================================================
+   NAVEGAÇÃO E BOTÃO VOLTAR
+   ========================================================================== */
+function updateBackButton() {
+  const btn = document.getElementById('btn-back-hud');
+  if (btn) btn.disabled = state.history.length === 0;
+}
+
+function navigateTo(screen, saveHistory = true) {
+  if (saveHistory && state.currentScreen && state.currentScreen !== screen) {
+    state.history.push(state.currentScreen);
+  }
+  state.currentScreen = screen;
+  updateBackButton();
+}
+
+function goBack() {
+  if (state.history.length === 0) return;
+
+  const prev = state.history.pop();
+  state.currentScreen = prev;
+  updateBackButton();
+  closeAllOverlays();
+
+  if (prev === 'title') {
+    document.getElementById('title-overlay').classList.add('open');
+  } else if (prev === 'map') {
+    openMap(false);
+  } else if (prev === 'investigate') {
+    state.step = 'investigate';
+    state.selectedClue = null;
+    renderStage();
+    renderBottomPanel();
+    const c = CASES[state.caseIdx];
+    say([{ speaker: 'Sistema', type: 'system', text: `De volta à cena de investigação do Caso ${c.id}.` }]);
+  } else if (prev === 'confronto') {
+    state.step = 'confronto';
+    renderStage();
+    renderBottomPanel();
+    const c = CASES[state.caseIdx];
+    const ch = CHARACTERS[c.char];
+    say([{ speaker: ch.name, type: 'witness', expr: 'confiante', text: `"${c.statement}"` }]);
+  }
+}
+
+/* ==========================================================================
    EVENTOS GLOBAIS
    ========================================================================== */
 document.getElementById('dialog-container').addEventListener('click', advanceDialog);
@@ -548,30 +600,32 @@ document.getElementById('btn-audio').addEventListener('click', (e) => {
   e.currentTarget.textContent = on ? '🔊 Som: ON' : '🔇 Som: OFF';
 });
 
+document.getElementById('btn-back-hud').addEventListener('click', goBack);
+
 document.getElementById('btn-start-play').addEventListener('click', () => {
   const nextId = save.completed.length < 20 ? (save.completed.length ? Math.min(20, Math.max(...save.completed) + 1) : 1) : 1;
   startCase(nextId - 1);
 });
 
-document.getElementById('btn-open-map').addEventListener('click', openMap);
-document.getElementById('btn-map-hud').addEventListener('click', openMap);
-document.getElementById('btn-solved-map').addEventListener('click', openMap);
-document.getElementById('btn-diploma-map').addEventListener('click', openMap);
+document.getElementById('btn-open-map').addEventListener('click', () => openMap(true));
+document.getElementById('btn-map-hud').addEventListener('click', () => openMap(true));
+document.getElementById('btn-solved-map').addEventListener('click', () => openMap(true));
+document.getElementById('btn-diploma-map').addEventListener('click', () => openMap(true));
 
-document.getElementById('btn-close-map').addEventListener('click', () => {
-  document.getElementById('map-overlay').classList.remove('open');
-});
+document.getElementById('btn-close-map').addEventListener('click', goBack);
 
 document.getElementById('btn-unlock-all').addEventListener('click', () => {
   save.unlockedAll = true;
   persistSave();
-  openMap();
+  openMap(false);
 });
 
 document.getElementById('btn-next-case').addEventListener('click', () => {
-  startCase(Math.min(CASES.length - 1, state.caseIdx + 1));
+  startCase(Math.min(CASES.length - 1, state.caseIdx + 1), false);
 });
 
 document.getElementById('btn-retry-case').addEventListener('click', () => {
-  startCase(state.caseIdx);
+  startCase(state.caseIdx, false);
 });
+
+updateBackButton();

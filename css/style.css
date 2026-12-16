@@ -493,6 +493,12 @@ body {
   box-shadow: 0 4px 0 #070f21;
 }
 
+.hud-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .btn-action:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
 .btn-action:disabled { opacity: 0.42; cursor: not-allowed; }
 .btn-gold { background: linear-gradient(180deg, var(--gold-light), var(--gold)); color: #081024; border-color: #fff3b0; }
