@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ACE ANALYST: 20 Casos de Requisitos</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- ==================== HUD SUPERIOR ==================== -->
+    <header id="hud">
+      <div class="hud-left">
+        <span class="hud-brand">⚖️ Ace Analyst</span>
+        <span id="hud-case-pill" class="hud-case-pill">Caso 1/20</span>
+      </div>
+      <div class="hud-right">
+        <div class="cred-box" title="Credibilidade na Fase">
+          <span class="cred-label">Cred.</span>
+          <div id="cred-bars" class="cred-bars">
+            <div class="cred-bar"></div>
+            <div class="cred-bar"></div>
+            <div class="cred-bar"></div>
+            <div class="cred-bar"></div>
+            <div class="cred-bar"></div>
+          </div>
+        </div>
+        <button id="btn-map-hud" class="hud-btn" type="button">🗺️ Mapa (20)</button>
+        <button id="btn-audio" class="hud-btn" type="button">🔊 Som: ON</button>
+      </div>
+    </header>
+
+    <!-- ==================== PALCO PRINCIPAL ==================== -->
+    <main id="stage-wrapper">
+      <div id="stage-banner">🔍 ETAPA 1: Clique nas 3 pistas da cena</div>
+
+      <!-- Fundo SVG dinâmico por Arco -->
+      <svg id="scene-svg" viewBox="0 0 1200 638" xmlns="http://www.w3.org/2000/svg"></svg>
+
+      <!-- 3 Pistas clicáveis da fase -->
+      <div id="hotspots-layer"></div>
+
+      <!-- Personagem SVG dinâmico (5 personagens x 4 expressões) -->
+      <div id="character-layer">
+        <svg id="char-svg" viewBox="0 0 320 360" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+
+      <!-- Efeitos Dramáticos -->
+      <div id="flash-overlay"></div>
+      <div id="splash-banner">
+        <div id="splash-text" class="splash-badge protesto">PROTESTO!</div>
+      </div>
+
+      <!-- ==================== OVERLAY: TELA TÍTULO ==================== -->
+      <section id="title-overlay" class="overlay open">
+        <div class="badge-top">Visual Novel Educativa • 20 Casos</div>
+        <h1>ACE ANALYST</h1>
+        <h2>20 Casos de Levantamento de Requisitos</h2>
+        <div class="title-desc">
+          Aprenda <strong>Levantamento de Requisitos</strong> de forma rápida e divertida no estilo <em>Ace Attorney</em>!
+          Em cada caso: <strong>1)</strong> Colete 3 pistas na cena, <strong>2)</strong> Ouça o depoimento contraditório, <strong>3)</strong> Use <strong>UM MOMENTO!</strong> para dicas ou grite <strong>PROTESTO!</strong> com a evidência certa!
+        </div>
+        <div class="title-btns">
+          <button id="btn-start-play" class="btn-big btn-gold" type="button">▶ Iniciar Investigação</button>
+          <button id="btn-open-map" class="btn-big btn-blue" type="button">🗺️ Mapa dos 20 Casos</button>
+        </div>
+      </section>
+
+      <!-- ==================== OVERLAY: MAPA DOS 20 CASOS ==================== -->
+      <section id="map-overlay" class="overlay">
+        <div class="map-header">
+          <div>
+            <div class="map-title">🗺️ Mapa dos 20 Casos</div>
+            <div id="map-progress-text" style="font-size:0.78rem; color:var(--muted);">0/20 concluídos • 0 pontos</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btn-unlock-all" class="hud-btn" type="button">🔓 Desbloquear Todas (Modo Livre)</button>
+            <button id="btn-close-map" class="hud-btn" style="border-color:var(--red-protest);" type="button">Fechar</button>
+          </div>
+        </div>
+        <div id="map-arcs-container"></div>
+      </section>
+
+      <!-- ==================== OVERLAY: CASO RESOLVIDO ==================== -->
+      <section id="solved-overlay" class="overlay center-modal">
+        <div class="modal-box">
+          <div class="stamp-ok">CASO RESOLVIDO!</div>
+          <h3 id="solved-title" style="color:var(--gold-light); font-size:1.15rem;"></h3>
+          <div id="solved-lesson" class="lesson-box"></div>
+          <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <button id="btn-next-case" class="btn-big btn-gold" type="button">Próximo Caso →</button>
+            <button id="btn-solved-map" class="btn-big btn-blue" type="button">Mapa</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== OVERLAY: CREDIBILIDADE ZERADA ==================== -->
+      <section id="gameover-overlay" class="overlay center-modal">
+        <div class="modal-box" style="border-color:var(--red-protest);">
+          <h2 style="color:#ff6b78; font-size:1.6rem; margin-bottom:10px;">⚖️ Credibilidade Esgotada!</h2>
+          <p style="color:#dbe6ff; font-size:0.92rem; line-height:1.5; margin-bottom:18px;">
+            O depoente encerrou a conversa após os erros. Revise as 3 pistas e tente o confronto novamente!
+          </p>
+          <button id="btn-retry-case" class="btn-big btn-gold" type="button">↻ Tentar Fase Novamente</button>
+        </div>
+      </section>
+
+      <!-- ==================== OVERLAY: DIPLOMA FINAL (FASE 20) ==================== -->
+      <section id="diploma-overlay" class="overlay center-modal">
+        <div class="modal-box" style="max-width:740px;">
+          <div class="stamp-ok" style="border-color:var(--gold-light); color:var(--gold-light);">🏆 DIPLOMA DE ANALISTA ACE</div>
+          <p id="diploma-stats" style="color:var(--cyan); font-weight:700; font-size:0.9rem; margin-bottom:10px;"></p>
+          <div class="diploma-grid">
+            <div class="diploma-arc">
+              <h4>Arco 1 — Fundamentos</h4>
+              Escopo, Stakeholders, Requisitos Funcionais (RF), Não-Funcionais (RNF) e Regras de Negócio (RN).
+            </div>
+            <div class="diploma-arc">
+              <h4>Arco 2 — Elicitação</h4>
+              Entrevistas abertas, Workshops (JAD), Observação real, Prototipação rápida e Questionários/Documentos.
+            </div>
+            <div class="diploma-arc">
+              <h4>Arco 3 — Análise &amp; Priorização</h4>
+              Priorização MoSCoW, Remoção de Ambiguidade, Conflitos, User Stories com Aceite e Rastreabilidade.
+            </div>
+            <div class="diploma-arc">
+              <h4>Arco 4 — Validação &amp; Gestão</h4>
+              Sign-off formal, Controle de Scope Creep, Fluxos de Exceção, Verificabilidade e Visão Integrada.
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <button id="btn-diploma-map" class="btn-big btn-gold" type="button">🗺️ Revisar Qualquer Caso</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== CAIXA DE DIÁLOGO ==================== -->
+    <section id="dialog-container" role="button" tabindex="0" aria-label="Caixa de diálogo">
+      <div id="speaker-tag">Analista</div>
+      <div id="dialog-text"></div>
+      <div class="dialog-footer">
+        <span>Clique na caixa para acelerar ou avançar o texto</span>
+        <span id="dialog-next">▼ Avançar</span>
+      </div>
+    </section>
+
+    <!-- ==================== PAINEL INFERIOR (3 PISTAS + BOTÕES) ==================== -->
+    <section id="bottom-panel">
+      <div id="dossier-strip" class="dossier-strip"></div>
+      <div id="controls-row" class="controls-row"></div>
+    </section>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
